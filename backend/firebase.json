@@ -1,0 +1,50 @@
+{
+  "functions": [
+    {
+      "source": "api",
+      "codebase": "tiome-core",
+      "runtime": "nodejs22",
+      "ignore": [
+        "node_modules",
+        "test",
+        "*.log"
+      ]
+    },
+    {
+      "source": "geo",
+      "codebase": "tiome-geo",
+      "runtime": "nodejs22",
+      "ignore": [
+        "node_modules",
+        "test",
+        "*.log"
+      ]
+    },
+    {
+      "source": "face",
+      "codebase": "tiome-face",
+      "runtime": "python312",
+      "ignore": [
+        "node_modules",
+        ".venv",
+        "venv",
+        "__pycache__",
+        "test",
+        "test_*.py",
+        "*.log",
+        "verify_installation.py",
+        "installation-check.json",
+        "install.ps1"
+      ]
+    }
+  ],
+  "firestore": {
+    "rules": "firestore.rules"
+  },
+  "database": {
+    "rules": "database.rules.json"
+  },
+  "storage": {
+    "rules": "storage.rules"
+  }
+}

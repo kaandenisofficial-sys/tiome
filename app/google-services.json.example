@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "123456789000",
+    "project_id": "demo-tiome",
+    "storage_bucket": "demo-tiome.firebasestorage.app",
+    "firebase_url": "https://demo-tiome-default-rtdb.firebaseio.com"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:123456789000:android:0000000000000000",
+        "android_client_info": {
+          "package_name": "tiome.denismedia.com"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "123456789000-example.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "replace-with-firebase-web-api-key"
+        }
+      ]
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,0 +1,30 @@
+# Android and local service configuration
+.gradle/
+**/build/
+.idea/
+local.properties
+google-services.json
+*.apk
+*.aab
+*.jks
+*.keystore
+*.p12
+*.pem
+*.key
+service-account*.json
+*firebase-adminsdk*.json
+.firebaserc
+.env
+.env.*
+!.env.example
+
+# Generated server files and dependencies
+node_modules/
+/backend/api/lib/
+/backend/geo/lib/
+.venv/
+venv/
+__pycache__/
+backend/face/models/*.onnx
+installation-check.json
+*.log

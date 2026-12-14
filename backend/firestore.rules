@@ -1,0 +1,200 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Default deny rule
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function validSwipeOwner() {
+      return isSignedIn() && request.resource.data.from == request.auth.uid;
+    }
+
+    function hasAdminFaceBypassClaim(uid) {
+      return isOwner(uid)
+        && request.auth.token.tiomeAdminCreated == true
+        && request.auth.token.faceVerificationBypassed == true;
+    }
+
+    function createsAdminFaceBypassMetadata() {
+      return request.resource.data.keys().hasAny([
+          'faceVerificationBypassed',
+          'faceVerificationBypassedAt',
+          'faceVerificationBypassedBy'
+        ])
+        || (
+          'faceVerificationMethod' in request.resource.data
+          && request.resource.data.faceVerificationMethod == 'admin_bypass'
+        );
+    }
+
+    function changesAdminFaceBypassMetadata() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasAny([
+          'faceVerificationBypassed',
+          'faceVerificationBypassedAt',
+          'faceVerificationBypassedBy'
+        ])
+        || (
+          request.resource.data.diff(resource.data).affectedKeys().hasAny(['faceVerificationMethod'])
+          && (
+            ('faceVerificationMethod' in request.resource.data && request.resource.data.faceVerificationMethod == 'admin_bypass')
+            || ('faceVerificationMethod' in resource.data && resource.data.faceVerificationMethod == 'admin_bypass')
+          )
+        );
+    }
+
+    match /users/{uid} {
+      allow read: if isSignedIn();
+      allow create: if isOwner(uid) && (!createsAdminFaceBypassMetadata() || hasAdminFaceBypassClaim(uid))
+        && !request.resource.data.keys().hasAny(['faceVerifiedAt', 'facePhotoSha256', 'faceVerificationReceiptId'])
+        && request.resource.data.get('faceVerificationMethod', '') != 'sface_server'
+        && (hasAdminFaceBypassClaim(uid) || (request.resource.data.get('isFaceVerified', false) != true && request.resource.data.get('onboardingCompleted', false) != true));
+      allow update: if isOwner(uid) && (!changesAdminFaceBypassMetadata() || hasAdminFaceBypassClaim(uid))
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['faceVerifiedAt', 'facePhotoSha256', 'faceVerificationReceiptId'])
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['faceVerificationMethod']) || (hasAdminFaceBypassClaim(uid) && request.resource.data.get('faceVerificationMethod', '') == 'admin_bypass'))
+        && (hasAdminFaceBypassClaim(uid) || ((request.resource.data.get('isFaceVerified', false) != true || resource.data.get('isFaceVerified', false) == true) && (request.resource.data.get('onboardingCompleted', false) != true || resource.data.get('onboardingCompleted', false) == true)))
+        && (resource.data.get('faceVerificationMethod', '') != 'sface_server' || (request.resource.data.get('photoURL', '') == resource.data.get('photoURL', '') && request.resource.data.images[0] == resource.data.images[0] && request.resource.data.photos[0] == resource.data.photos[0]));
+      allow delete: if isOwner(uid);
+    }
+
+    match /swipes/{id} {
+      allow read: if isSignedIn() && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+      allow create: if validSwipeOwner();
+      allow update: if validSwipeOwner()
+        && resource.data.from == request.auth.uid
+        && request.resource.data.from == resource.data.from
+        && request.resource.data.to == resource.data.to;
+      allow delete: if isSignedIn() && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+    }
+
+    match /stories/{id} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.createdAt is number
+        && request.resource.data.expiresAt is number
+        && request.resource.data.expiresAt == request.resource.data.createdAt + 86400000;
+      allow update: if isSignedIn()
+        && resource.data.userId == request.auth.uid
+        && request.resource.data.userId == resource.data.userId
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.expiresAt == resource.data.expiresAt;
+      allow delete: if isSignedIn() && resource.data.userId == request.auth.uid;
+    }
+
+    match /matches/{matchId} {
+      allow read: if isSignedIn() && resource != null && (request.auth.uid in resource.data.users);
+      allow write: if isSignedIn() && (request.auth.uid in request.resource.data.users);
+    }
+
+    match /messages/{id} {
+      allow get: if isSignedIn() && (
+        resource == null || 
+        resource.data.senderId == request.auth.uid || 
+        resource.data.receiverId == request.auth.uid || 
+        ('chatId' in resource.data && resource.data.chatId.matches('.*' + request.auth.uid + '.*'))
+      );
+      allow list: if isSignedIn() && (
+        resource.data.senderId == request.auth.uid || 
+        resource.data.receiverId == request.auth.uid || 
+        ('chatId' in resource.data && resource.data.chatId.matches('.*' + request.auth.uid + '.*'))
+      );
+      allow create: if isSignedIn() && (
+        request.resource.data.senderId == request.auth.uid || 
+        ('chatId' in request.resource.data && request.resource.data.chatId.matches('.*' + request.auth.uid + '.*'))
+      );
+      allow update: if isSignedIn() && (
+        resource.data.senderId == request.auth.uid || 
+        resource.data.receiverId == request.auth.uid || 
+        ('chatId' in resource.data && resource.data.chatId.matches('.*' + request.auth.uid + '.*'))
+      );
+      allow delete: if isSignedIn() && (
+        resource.data.senderId == request.auth.uid || 
+        resource.data.receiverId == request.auth.uid || 
+        ('chatId' in resource.data && resource.data.chatId.matches('.*' + request.auth.uid + '.*'))
+      );
+    }
+
+    match /blocks/{id} {
+      allow get: if isSignedIn() && (resource == null || resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+      allow list: if isSignedIn() && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+      allow create: if isSignedIn() && request.resource.data.from == request.auth.uid;
+      allow update: if false;
+      allow delete: if isSignedIn() && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+    }
+
+    match /reports/{id} {
+      allow read: if isSignedIn() && (resource.data.reporterId == request.auth.uid || resource.data.reportedId == request.auth.uid);
+      allow create: if isSignedIn() && request.resource.data.reporterId == request.auth.uid;
+      allow update: if false;
+      allow delete: if isSignedIn() && (resource.data.reporterId == request.auth.uid || resource.data.reportedId == request.auth.uid);
+    }
+
+    match /banned_users/{id} {
+      allow read: if true;
+      allow write: if isSignedIn();
+    }
+
+    match /deleted_chats/{id} {
+      allow get: if isSignedIn() && (resource == null || resource.data.userId == request.auth.uid || resource.data.partnerId == request.auth.uid);
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || resource.data.partnerId == request.auth.uid);
+      allow create, update: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      allow delete: if isSignedIn() && (resource.data.userId == request.auth.uid || resource.data.partnerId == request.auth.uid);
+    }
+
+    match /calls/{id} {
+      allow get: if isSignedIn() && (resource == null || resource.data.by == request.auth.uid || resource.data.to == request.auth.uid);
+      allow list: if isSignedIn() && (resource.data.by == request.auth.uid || resource.data.to == request.auth.uid);
+      allow create: if isSignedIn() && request.resource.data.by == request.auth.uid;
+      allow update: if isSignedIn() && (resource.data.by == request.auth.uid || resource.data.to == request.auth.uid);
+      allow delete: if isSignedIn() && (resource.data.by == request.auth.uid || resource.data.to == request.auth.uid);
+    }
+
+    match /typing/{id} {
+      allow get: if isSignedIn() && (resource == null || resource.data.userId == request.auth.uid || resource.data.senderId == request.auth.uid || resource.data.receiverId == request.auth.uid || ('chatId' in resource.data && resource.data.chatId.matches('.*' + request.auth.uid + '.*')));
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || resource.data.senderId == request.auth.uid || resource.data.receiverId == request.auth.uid || ('chatId' in resource.data && resource.data.chatId.matches('.*' + request.auth.uid + '.*')));
+      allow create, update: if isSignedIn() && (request.resource.data.userId == request.auth.uid || request.resource.data.senderId == request.auth.uid || ('chatId' in request.resource.data && request.resource.data.chatId.matches('.*' + request.auth.uid + '.*')));
+      allow delete: if isSignedIn() && (resource.data.userId == request.auth.uid || resource.data.senderId == request.auth.uid || resource.data.receiverId == request.auth.uid);
+    }
+
+    match /location_samples/{id} {
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn() && request.resource.data.uid == request.auth.uid;
+      allow delete: if isSignedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    match /encounters/{id} {
+      allow read: if isSignedIn() && (resource.data.ownerUid == request.auth.uid || resource.data.profileId == request.auth.uid);
+      allow create, update: if isSignedIn() && request.resource.data.ownerUid == request.auth.uid;
+      allow delete: if isSignedIn() && (resource.data.ownerUid == request.auth.uid || resource.data.profileId == request.auth.uid);
+    }
+
+    match /media/{id} {
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn() && request.resource.data.ownerUid == request.auth.uid;
+      allow delete: if isSignedIn() && resource.data.ownerUid == request.auth.uid;
+    }
+
+    match /shadow_messages/{id} {
+      allow read: if false;
+      allow create: if isSignedIn() && request.resource.data.senderId == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    match /premium_likes/{id} {
+      allow read: if isSignedIn() && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+      allow create, update: if isSignedIn() && request.resource.data.from == request.auth.uid;
+      allow delete: if isSignedIn() && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+    }
+  }
+}

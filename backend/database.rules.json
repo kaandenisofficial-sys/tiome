@@ -1,0 +1,179 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "presence": {
+      "$uid": {
+        ".read": "auth != null",
+        "$sessionId": {
+          ".write": "auth != null && auth.uid == $uid",
+          ".validate": "!newData.exists() || (newData.hasChildren(['online', 'updatedAt']) && newData.child('online').val() == true && newData.child('updatedAt').isNumber())"
+        }
+      }
+    },
+    "liveLocations": {
+      ".indexOn": ["geohash", "updatedAt", "uid"],
+      "$uid": {
+        ".read": "auth != null",
+        ".write": "auth != null && auth.uid == $uid",
+        ".validate": "newData.hasChildren(['uid', 'lat', 'lng', 'geohash', 'timestamp']) && newData.child('uid').val() == auth.uid && newData.child('lat').isNumber() && newData.child('lng').isNumber() && newData.child('lat').val() >= -90 && newData.child('lat').val() <= 90 && newData.child('lng').isNumber() && newData.child('lng').val() >= -180 && newData.child('lng').val() <= 180"
+      }
+    },
+    "liveEncounters": {
+      "$uid": {
+        ".read": "auth != null && auth.uid == $uid",
+        "$encounterId": {
+          ".write": "auth != null && newData.child('ownerUid').val() == auth.uid"
+        }
+      }
+    },
+    "incomingCalls": {
+      "$uid": {
+        ".read": "auth != null && auth.uid == $uid",
+        "$callId": {
+          ".write": "auth != null && ((!data.exists() && newData.exists() && newData.child('by').val() == auth.uid && newData.child('to').val() == $uid) || (data.exists() && (auth.uid == $uid || data.child('by').val() == auth.uid)))",
+          ".validate": "!newData.exists() || (newData.child('id').val() == $callId && newData.child('to').val() == $uid && newData.child('by').isString() && newData.child('by').val() != $uid && newData.child('status').val() == 'ringing')"
+        }
+      }
+    },
+    "liveCalls": {
+      ".indexOn": ["timestamp", "liveUpdatedAt"],
+      "$callId": {
+        ".read": "auth != null && (data.child('by').val() == auth.uid || data.child('to').val() == auth.uid)",
+        ".write": "auth != null && (newData.child('by').val() == auth.uid || newData.child('to').val() == auth.uid || data.child('by').val() == auth.uid || data.child('to').val() == auth.uid)",
+        ".validate": "newData.hasChildren(['id', 'by', 'to', 'status']) && newData.child('id').val() == $callId && (!data.exists() || (newData.child('by').val() == data.child('by').val() && newData.child('to').val() == data.child('to').val() && ((data.child('status').val() == 'ringing') || (data.child('status').val() == 'accepted' && (newData.child('status').val() == 'accepted' || newData.child('status').val() == 'connected' || newData.child('status').val() == 'ended' || newData.child('status').val() == 'rejected' || newData.child('status').val() == 'no_answer')) || (data.child('status').val() == 'connected' && (newData.child('status').val() == 'connected' || newData.child('status').val() == 'ended' || newData.child('status').val() == 'rejected' || newData.child('status').val() == 'no_answer')) || ((data.child('status').val() == 'ended' || data.child('status').val() == 'rejected' || data.child('status').val() == 'no_answer') && newData.child('status').val() == data.child('status').val()))))"
+      }
+    },
+    "liveCallIce": {
+      "$callId": {
+        ".read": "auth != null && (root.child('liveCalls').child($callId).child('by').val() == auth.uid || root.child('liveCalls').child($callId).child('to').val() == auth.uid)",
+        ".write": "auth != null && (root.child('liveCalls').child($callId).child('by').val() == auth.uid || root.child('liveCalls').child($callId).child('to').val() == auth.uid) && (!newData.exists() || (root.child('liveCalls').child($callId).child('status').val() != 'ended' && root.child('liveCalls').child($callId).child('status').val() != 'rejected' && root.child('liveCalls').child($callId).child('status').val() != 'no_answer'))",
+        "$side": {
+          "$candidateId": {
+            ".validate": "!newData.exists() || (newData.hasChildren(['candidate', 'offerRevision', 'createdAt']) && newData.child('candidate').isString())"
+          }
+        }
+      }
+    },
+    "quickVideoMatch": {
+      "queue": {
+        "$uid": {
+          ".read": "auth != null && auth.uid == $uid",
+          ".write": false
+        }
+      },
+      "assignments": {
+        "$uid": {
+          ".read": "auth != null && auth.uid == $uid",
+          ".write": false
+        }
+      },
+      "sessions": {
+        "$sessionId": {
+          ".read": "auth != null && (data.child('callerUid').val() == auth.uid || data.child('calleeUid').val() == auth.uid)",
+          ".write": false
+        }
+      }
+    },
+    "liveTyping": {
+      "$chatId": {
+        "$uid": {
+          ".read": "auth != null",
+          ".write": "auth != null && auth.uid == $uid"
+        }
+      }
+    },
+    "liveChatState": {
+      "$uid": {
+        ".read": "auth != null",
+        ".write": "auth != null && auth.uid == $uid"
+      }
+    },
+    "liveUserMessages": {
+      "$uid": {
+        ".read": "auth != null && auth.uid == $uid",
+        ".indexOn": ["serverUpdatedAt", "liveSignalAt", "timestamp"],
+        "$messageId": {
+          ".write": "auth != null && ((newData.exists() && (newData.child('senderId').val() == auth.uid || newData.child('receiverId').val() == auth.uid) && (newData.child('senderId').val() == $uid || newData.child('receiverId').val() == $uid)) || (!newData.exists() && (data.child('senderId').val() == auth.uid || data.child('receiverId').val() == auth.uid)))",
+          ".validate": "!newData.exists() || (newData.hasChildren(['id', 'chatId', 'senderId', 'receiverId', 'timestamp']) && newData.child('id').val() == $messageId)"
+        }
+      }
+    },
+    "liveChatMessages": {
+      "$chatId": {
+        ".read": "auth != null && $chatId.contains(auth.uid)",
+        ".indexOn": ["serverUpdatedAt", "liveSignalAt", "timestamp"],
+        "$messageId": {
+          ".write": "auth != null && $chatId.contains(auth.uid) && ((newData.exists() && (newData.child('senderId').val() == auth.uid || newData.child('receiverId').val() == auth.uid) && newData.child('chatId').val() == $chatId) || (!newData.exists() && (data.child('senderId').val() == auth.uid || data.child('receiverId').val() == auth.uid)))",
+          ".validate": "!newData.exists() || (newData.hasChildren(['id', 'chatId', 'senderId', 'receiverId', 'timestamp']) && newData.child('id').val() == $messageId && newData.child('chatId').val() == $chatId)"
+        }
+      }
+    },
+    "liveUserMessageSignals": {
+      "$uid": {
+        ".read": "auth != null && auth.uid == $uid",
+        ".write": "auth != null && (newData.child('senderId').val() == auth.uid || newData.child('receiverId').val() == auth.uid) && (newData.child('senderId').val() == $uid || newData.child('receiverId').val() == $uid)",
+        ".indexOn": ["liveSignalAt", "serverUpdatedAt", "timestamp"],
+        "$messageId": {
+          ".write": "auth != null && ((newData.exists() && (newData.child('senderId').val() == auth.uid || newData.child('receiverId').val() == auth.uid) && (newData.child('senderId').val() == $uid || newData.child('receiverId').val() == $uid)) || (!newData.exists() && (data.child('senderId').val() == auth.uid || data.child('receiverId').val() == auth.uid)))",
+          ".validate": "!newData.exists() || (newData.hasChildren(['id', 'chatId', 'senderId', 'receiverId', 'timestamp', 'liveSignalAt']) && newData.child('id').val() == $messageId)"
+        }
+      }
+    },
+    "liveChatMessageSignals": {
+      "$chatId": {
+        ".read": "auth != null && $chatId.contains(auth.uid)",
+        ".write": "auth != null && $chatId.contains(auth.uid) && (newData.child('senderId').val() == auth.uid || newData.child('receiverId').val() == auth.uid) && newData.child('chatId').val() == $chatId",
+        ".indexOn": ["liveSignalAt", "serverUpdatedAt", "timestamp"],
+        "$messageId": {
+          ".write": "auth != null && $chatId.contains(auth.uid) && ((newData.exists() && (newData.child('senderId').val() == auth.uid || newData.child('receiverId').val() == auth.uid) && newData.child('chatId').val() == $chatId) || (!newData.exists() && (data.child('senderId').val() == auth.uid || data.child('receiverId').val() == auth.uid)))",
+          ".validate": "!newData.exists() || (newData.hasChildren(['id', 'chatId', 'senderId', 'receiverId', 'timestamp', 'liveSignalAt']) && newData.child('id').val() == $messageId && newData.child('chatId').val() == $chatId)"
+        }
+      }
+    },
+    "storyViewMeta": {
+      ".indexOn": ["expiresAt", "updatedAt"],
+      "$storyId": {
+        ".read": "auth != null && ((data.child('ownerUid').val() == auth.uid && data.child('expiresAt').val() > now) || (root.child('store').child('stories').child($storyId).child('userId').val() == auth.uid && root.child('store').child('stories').child($storyId).child('expiresAt').val() > now))",
+        ".write": false
+      }
+    },
+    "storyViews": {
+      "$storyId": {
+        ".read": "auth != null && ((root.child('storyViewMeta').child($storyId).child('ownerUid').val() == auth.uid && root.child('storyViewMeta').child($storyId).child('expiresAt').val() > now) || (root.child('store').child('stories').child($storyId).child('userId').val() == auth.uid && root.child('store').child('stories').child($storyId).child('expiresAt').val() > now))",
+        ".write": false,
+        ".indexOn": ["viewedAt", "expiresAt"]
+      }
+    },
+    "liveStorySignals": {
+      ".read": "auth != null",
+      ".indexOn": ["liveSignalAt", "serverUpdatedAt", "createdAt", "deletedAt"],
+      "$storyId": {
+        ".write": "auth != null && ((newData.exists() && newData.child('userId').val() == auth.uid && newData.child('id').val() == $storyId) || (!newData.exists() && data.child('userId').val() == auth.uid))",
+        ".validate": "!newData.exists() || (newData.hasChildren(['id', 'userId', 'liveSignalAt']) && newData.child('id').val() == $storyId)"
+      }
+    },
+    "store": {
+      "$collection": {
+        ".indexOn": ["uid", "email", "emailLower", "username", "usernameLower", "ownerUid", "userId", "otherUid", "from", "to", "by", "senderId", "receiverId", "reporterId", "reportedId", "partnerId", "likerId", "likedUserId", "deviceId", "ip", "chatId", "createdAt", "expiresAt", "serverUpdatedAt", "timestamp", "liveSignalAt"],
+        "$id": {
+          ".read": "auth != null",
+          ".write": "auth != null && (($collection == 'stories' && ((newData.exists() && newData.child('id').val() == $id && newData.child('userId').val() == auth.uid && (!data.exists() || (data.child('userId').val() == auth.uid && newData.child('createdAt').val() == data.child('createdAt').val() && newData.child('expiresAt').val() == data.child('expiresAt').val()))) || (!newData.exists() && data.child('userId').val() == auth.uid))) || ($collection != 'stories' && (($collection == 'users' && ($id == auth.uid || newData.child('uid').val() == auth.uid || data.child('uid').val() == auth.uid)) || newData.child('uid').val() == auth.uid || newData.child('ownerUid').val() == auth.uid || newData.child('userId').val() == auth.uid || newData.child('from').val() == auth.uid || newData.child('to').val() == auth.uid || newData.child('senderId').val() == auth.uid || newData.child('receiverId').val() == auth.uid || data.child('uid').val() == auth.uid || data.child('ownerUid').val() == auth.uid || data.child('userId').val() == auth.uid || data.child('from').val() == auth.uid || data.child('to').val() == auth.uid || data.child('senderId').val() == auth.uid || data.child('receiverId').val() == auth.uid)))",
+          ".validate": "($collection != 'users' || (auth.uid == $id && newData.child('faceVerifiedAt').val() == data.child('faceVerifiedAt').val() && newData.child('facePhotoSha256').val() == data.child('facePhotoSha256').val() && newData.child('faceVerificationReceiptId').val() == data.child('faceVerificationReceiptId').val() && (newData.child('faceVerificationMethod').val() == data.child('faceVerificationMethod').val() || (auth.token.tiomeAdminCreated == true && auth.token.faceVerificationBypassed == true && newData.child('faceVerificationMethod').val() == 'admin_bypass')) && ((auth.token.tiomeAdminCreated == true && auth.token.faceVerificationBypassed == true) || ((newData.child('isFaceVerified').val() != true || data.child('isFaceVerified').val() == true) && (newData.child('onboardingCompleted').val() != true || data.child('onboardingCompleted').val() == true))) && (data.child('faceVerificationMethod').val() != 'sface_server' || (newData.child('photoURL').val() == data.child('photoURL').val() && newData.child('images/0').val() == data.child('images/0').val() && newData.child('photos/0').val() == data.child('photos/0').val())))) && ($collection != 'stories' || !newData.exists() || (newData.hasChildren(['id', 'userId', 'createdAt', 'expiresAt']) && newData.child('id').val() == $id && newData.child('userId').val() == auth.uid && newData.child('createdAt').isNumber() && newData.child('expiresAt').isNumber() && newData.child('expiresAt').val() == newData.child('createdAt').val() + 86400000 && (!data.exists() || (newData.child('userId').val() == data.child('userId').val() && newData.child('createdAt').val() == data.child('createdAt').val() && newData.child('expiresAt').val() == data.child('expiresAt').val()))))",
+          "faceVerificationBypassed": {
+            ".validate": "newData.val() == data.val() || (auth != null && auth.uid == $id && auth.token.tiomeAdminCreated == true && auth.token.faceVerificationBypassed == true)"
+          },
+          "faceVerificationBypassedAt": {
+            ".validate": "newData.val() == data.val() || (auth != null && auth.uid == $id && auth.token.tiomeAdminCreated == true && auth.token.faceVerificationBypassed == true)"
+          },
+          "faceVerificationBypassedBy": {
+            ".validate": "newData.val() == data.val() || (auth != null && auth.uid == $id && auth.token.tiomeAdminCreated == true && auth.token.faceVerificationBypassed == true)"
+          },
+          "faceVerificationMethod": {
+            ".validate": "newData.val() == data.val() || newData.val() != 'admin_bypass' || (auth != null && auth.uid == $id && auth.token.tiomeAdminCreated == true && auth.token.faceVerificationBypassed == true)"
+          }
+        }
+      }
+    }
+  }
+}

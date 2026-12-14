@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Monochrome trace of the supplied Tiome flame; tint is supplied by Compose. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="272dp"
+    android:height="343dp"
+    android:viewportWidth="272"
+    android:viewportHeight="343">
+    <!-- Same crop as 1.8.93 BrandMark viewBox="120 88 272 343". -->
+    <group android:translateX="-120" android:translateY="-88">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M296,102 C273,103 253,111 238,124 C207,151 198,184 198,224 L202,265 C204,281 202,292 194,297 C185,303 176,295 171,282 C164,263 164,240 167,221 C145,227 132,251 132,282 C132,335 160,379 207,403 C250,425 307,419 345,389 C379,362 393,320 381,281 C373,254 355,234 329,216 C304,199 290,182 287,158 C286,139 290,120 296,102 Z M273,132 C262,154 261,176 268,198 C275,219 288,233 306,246 C332,265 347,288 346,315 C345,346 320,371 286,379 C250,388 211,377 188,351 C171,331 162,306 163,278 C174,307 189,321 208,318 C230,316 245,297 244,270 L241,224 C240,187 249,153 273,132 Z" />
+    </group>
+</vector>

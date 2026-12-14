@@ -1,0 +1,4 @@
+opencv-python-headless==4.14.0.94
+numpy==2.5.3
+firebase-functions==0.6.0
+firebase-admin==7.7.0
